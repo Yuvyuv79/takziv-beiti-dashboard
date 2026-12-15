@@ -28,7 +28,7 @@ h1,h2,.num{font-family:'Frank Ruhl Libre',Georgia,serif}
 h1{font-size:1.5rem;font-weight:700;margin:0;text-wrap:balance}
 h2{font-size:1.05rem;font-weight:500;margin:0 0 .75rem}
 .sub{color:var(--fg-dim);font-size:.85rem}
-.wrap{max-width:860px;margin:0 auto}
+.wrap{max-width:980px;margin:0 auto}
 .topbar{position:sticky;top:0;z-index:5;background:var(--bg);padding-block:.6rem;margin-bottom:.75rem;border-bottom:1px solid var(--border)}
 .filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 select,button.pill{font:inherit;font-size:.85rem;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:999px;padding:.4rem .9rem;cursor:pointer}
@@ -42,9 +42,17 @@ button.pill.active{background:var(--accent);color:#fff;border-color:var(--accent
 .score .num{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
 .delta{font-size:.78rem;margin-top:.2rem;font-variant-numeric:tabular-nums}
 .delta.up{color:var(--negative)} .delta.down{color:var(--positive)}
+.delta-row{display:flex;align-items:center;gap:.4rem;margin-top:.35rem;flex-wrap:wrap}
+.delta-pill{display:inline-flex;align-items:center;gap:3px;padding:.15rem .5rem;border-radius:999px;font-size:.75rem;font-weight:700;font-variant-numeric:tabular-nums}
+.delta-pill.up{background:color-mix(in srgb, var(--negative) 16%, transparent);color:var(--negative)}
+.delta-pill.down{background:color-mix(in srgb, var(--positive) 16%, transparent);color:var(--positive)}
+.delta-sub{color:var(--fg-dim);font-size:.75rem}
 .section{margin-bottom:1.25rem}
 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:.75rem}
-@media (max-width:560px){.twocol{grid-template-columns:1fr}}
+@media (max-width:680px){.twocol{grid-template-columns:1fr}}
+.legend-row{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.75rem}
+.legend-chip{display:flex;align-items:center;gap:5px;font-size:.78rem;color:var(--fg-dim)}
+.legend-dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex-shrink:0}
 table{width:100%;border-collapse:collapse;font-size:.85rem}
 th{text-align:right;color:var(--fg-dim);font-weight:500;font-size:.78rem;padding:.4rem .3rem;border-bottom:1px solid var(--border);cursor:pointer;white-space:nowrap}
 td{padding:.45rem .3rem;border-bottom:1px solid var(--border);vertical-align:top}
@@ -157,6 +165,15 @@ function fmtILS(n){
   return sign + '₪' + Math.abs(Math.round(n)).toLocaleString('he-IL');
 }
 
+const CATEGORY_ICONS = {
+  'מזון':'🛒', 'רכב ותחבורה':'🚗', 'ביגוד והנעלה':'👕', 'פנאי ובילוי':'🎉',
+  'בריאות ופארם':'💊', 'תקשורת':'📱', 'בית וריהוט':'🏠', 'ביטוחים':'🛡️',
+  'אלקטרוניקה':'💻', 'מיסים ואגרות':'🏛️', 'חופשות ונסיעות':'✈️',
+  'טיפוח ויופי':'💆', 'שונות':'🏷️', 'העברות (ביט/פייבוקס)':'💸',
+  'קניות אונליין':'📦', 'דיור וחשבונות':'🧾', 'מנויים ודיגיטל':'🖥️', 'כושר':'🏋️'
+};
+function categoryIcon(cat){ return CATEGORY_ICONS[cat] || '🏷️'; }
+
 function renderFilters(){
   const months = monthsAvailable();
   if(!STATE.month) STATE.month = months[months.length-1];
@@ -195,20 +212,21 @@ function scorecardsHtml(){
   const [curY,curM] = STATE.month.split('-').map(Number);
 
   function deltaHtml(curVal, prevVal){
-    if(prevVal===null || prevVal===undefined || prevVal===0) return '<div class="delta sub">אין נתון קודם</div>';
+    if(prevVal===null || prevVal===undefined || prevVal===0) return '<div class="delta-row"><span class="delta-sub">אין נתון קודם</span></div>';
     const pct = ((curVal-prevVal)/Math.abs(prevVal))*100;
     const good = pct < 0;
     const cls = good?'down':'up';
     const arrow = good?'▼':'▲';
     const [py,pm] = prevKey.split('-').map(Number);
-    return `<div class="delta ${cls}">${arrow} ${Math.abs(pct).toFixed(0)}% מול ${monthLabel(py,pm)}</div>`;
+    return `<div class="delta-row"><span class="delta-pill ${cls}">${arrow} ${Math.abs(pct).toFixed(0)}%</span><span class="delta-sub">מול ${monthLabel(py,pm)}</span></div>`;
   }
+  const noPrev = '<div class="delta-row"><span class="delta-sub">אין נתון קודם</span></div>';
 
   return `<div class="grid">
-    <div class="card score"><div class="lbl">ממוצע חודשי</div><div class="num">${fmtILS(avgMonthly)}</div><div class="delta sub">${months.length} חודשים</div></div>
-    <div class="card score"><div class="lbl">הוצאות משתנות</div><div class="num">${fmtILS(cur.variable)}</div>${prev?deltaHtml(cur.variable,prev.variable):'<div class="delta sub">אין נתון קודם</div>'}</div>
-    <div class="card score"><div class="lbl">הוצאות קבועות</div><div class="num">${fmtILS(cur.fixed)}</div>${prev?deltaHtml(cur.fixed,prev.fixed):'<div class="delta sub">אין נתון קודם</div>'}</div>
-    <div class="card score"><div class="lbl">סה"כ (${monthLabel(curY,curM)})</div><div class="num">${fmtILS(cur.total)}</div>${prev?deltaHtml(cur.total,prev.total):'<div class="delta sub">אין נתון קודם</div>'}</div>
+    <div class="card score"><div class="lbl">ממוצע חודשי</div><div class="num">${fmtILS(avgMonthly)}</div><div class="delta-row"><span class="delta-sub">${months.length} חודשים</span></div></div>
+    <div class="card score"><div class="lbl">הוצאות משתנות</div><div class="num">${fmtILS(cur.variable)}</div>${prev?deltaHtml(cur.variable,prev.variable):noPrev}</div>
+    <div class="card score"><div class="lbl">הוצאות קבועות</div><div class="num">${fmtILS(cur.fixed)}</div>${prev?deltaHtml(cur.fixed,prev.fixed):noPrev}</div>
+    <div class="card score"><div class="lbl">סה"כ (${monthLabel(curY,curM)})</div><div class="num">${fmtILS(cur.total)}</div>${prev?deltaHtml(cur.total,prev.total):noPrev}</div>
   </div>`;
 }
 
@@ -245,6 +263,9 @@ function applyTheme(theme){
   });
 })();
 
+// Draws only the percentage at each slice's leader line - short text that always
+// fits, even on a narrow phone screen. Category names live in the legend below
+// the chart instead (see renderDonutAndRanking), never truncated there either.
 const calloutLabelsPlugin = {
   id: 'calloutLabels',
   afterDraw(chart){
@@ -254,11 +275,10 @@ const calloutLabelsPlugin = {
     const dataset = chart.data.datasets[0];
     const total = dataset.data.reduce((a,b)=>a+b,0) || 1;
     const ctx = chart.ctx;
-    const area = chart.chartArea;
     const labelColor = getComputedStyle(document.body).getPropertyValue('--fg-dim').trim() || '#726b5c';
     ctx.save();
     ctx.direction = 'ltr';
-    ctx.font = '11px Assistant, system-ui, sans-serif';
+    ctx.font = '600 11px Assistant, system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     meta.data.forEach((arc, i) => {
       const val = dataset.data[i];
@@ -269,11 +289,11 @@ const calloutLabelsPlugin = {
       const mid = (startAngle+endAngle)/2;
       const cos = Math.cos(mid), sin = Math.sin(mid);
       const r1 = outerRadius + 4;
-      const r2 = outerRadius + 12;
+      const r2 = outerRadius + 10;
       const sx = x + cos*r1, sy = y + sin*r1;
       const mx = x + cos*r2, my = y + sin*r2;
       const isRight = cos >= 0;
-      const ex = mx + (isRight ? 12 : -12);
+      const ex = mx + (isRight ? 8 : -8);
       ctx.strokeStyle = labelColor;
       ctx.lineWidth = 1;
       ctx.beginPath();
@@ -283,21 +303,37 @@ const calloutLabelsPlugin = {
       ctx.stroke();
       ctx.fillStyle = labelColor;
       ctx.textAlign = isRight ? 'left' : 'right';
-      const maxW = Math.max(16, (isRight ? (area.right - ex) : (ex - area.left)) - 4);
-      const pctLine = `${Math.round(pct)}%`;
-      let name = chart.data.labels[i];
-      while(ctx.measureText(name).width > maxW && name.length > 1){
-        name = name.slice(0, -1);
-      }
-      if(name.length < chart.data.labels[i].length) name += '…';
       const tx = ex + (isRight?4:-4);
-      ctx.fillText(name, tx, my - 7);
-      ctx.fillText(pctLine, tx, my + 7);
+      ctx.fillText(`${Math.round(pct)}%`, tx, my);
     });
     ctx.restore();
   }
 };
 Chart.register(calloutLabelsPlugin);
+
+// Hero total inside the donut hole - the one number the chart leads with.
+const centerTextPlugin = {
+  id: 'centerText',
+  afterDraw(chart){
+    const opt = chart.config.options.plugins.centerText;
+    if(!opt || !opt.text) return;
+    const {ctx, chartArea:{left,right,top,bottom}} = chart;
+    const cx = (left+right)/2, cy = (top+bottom)/2;
+    const fg = getComputedStyle(document.body).getPropertyValue('--fg').trim() || '#2a2620';
+    const dim = getComputedStyle(document.body).getPropertyValue('--fg-dim').trim() || '#726b5c';
+    ctx.save();
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = dim;
+    ctx.font = '12px Assistant, system-ui, sans-serif';
+    ctx.fillText(opt.label || '', cx, cy - 14);
+    ctx.fillStyle = fg;
+    ctx.font = "700 22px 'Frank Ruhl Libre', Georgia, serif";
+    ctx.fillText(opt.text, cx, cy + 6);
+    ctx.restore();
+  }
+};
+Chart.register(centerTextPlugin);
 
 function renderDonutAndRanking(){
   const rows = filteredRows().filter(r=>r.monthKey===STATE.month);
@@ -328,12 +364,16 @@ function renderDonutAndRanking(){
       deltaTxt = `<span style="color:var(--fg-dim);font-size:.72rem;margin-right:4px">חדש</span>`;
     }
     return `<div style="margin-bottom:.5rem">
-      <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:2px"><span>${cat}</span><span>${deltaTxt}<span style="font-variant-numeric:tabular-nums">${fmtILS(val)}</span></span></div>
+      <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:2px"><span>${categoryIcon(cat)} ${cat}</span><span>${deltaTxt}<span style="font-variant-numeric:tabular-nums">${fmtILS(val)}</span></span></div>
       <div style="background:var(--surface-2);border-radius:6px;height:8px"><div style="width:${pct}%;background:${palette[i%palette.length]};height:8px;border-radius:6px"></div></div>
     </div>`;
   }).join('') || '<div class="msg">אין נתונים לחודש זה</div>';
 
-  document.getElementById('donutCard').innerHTML = `<h2>התפלגות לפי קטגוריה</h2><div style="position:relative;height:260px"><canvas id="donutCanvas" role="img" aria-label="תרשים התפלגות הוצאות לפי קטגוריה"></canvas></div>`;
+  const legendRow = `<div class="legend-row">${entries.map(([cat],i)=>
+    `<span class="legend-chip"><span class="legend-dot" style="background:${palette[i%palette.length]}"></span>${categoryIcon(cat)} ${cat}</span>`
+  ).join('')}</div>`;
+
+  document.getElementById('donutCard').innerHTML = `<h2>התפלגות לפי קטגוריה</h2><div style="position:relative;height:240px"><canvas id="donutCanvas" role="img" aria-label="תרשים התפלגות הוצאות לפי קטגוריה, סה&quot;כ ${fmtILS(total)}"></canvas></div>${legendRow}`;
   document.getElementById('rankCard').innerHTML = `<h2>דירוג קטגוריות</h2>${rankRows}`;
 
   if(donutChart) donutChart.destroy();
@@ -341,7 +381,7 @@ function renderDonutAndRanking(){
   donutChart = new Chart(ctx, {
     type:'doughnut',
     data:{ labels:entries.map(e=>e[0]), datasets:[{ data:entries.map(e=>e[1]), backgroundColor:entries.map((_,i)=>palette[i%palette.length]), borderColor:getComputedStyle(document.body).getPropertyValue('--surface'), borderWidth:2 }]},
-    options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:28,bottom:28,left:60,right:60}}, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.label}: ${fmtILS(c.parsed)}`}} } }
+    options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:24,bottom:24,left:48,right:48}}, plugins:{ legend:{display:false}, centerText:{text:fmtILS(total), label:'סה"כ'}, tooltip:{callbacks:{label:c=>` ${c.label}: ${fmtILS(c.parsed)}`}} } }
   });
 }
 
@@ -386,7 +426,7 @@ function renderTable(){
     if(va<vb) return -1*STATE.sortDir; if(va>vb) return 1*STATE.sortDir; return 0;
   });
   const body = sorted.slice(0,150).map(r=>`<tr>
-      <td>${r.biz}</td><td>${r.cat}</td><td>${r.dateObj instanceof Date && !isNaN(r.dateObj) ? r.dateObj.toLocaleDateString('he-IL') : r.date}</td><td class="amt">${fmtILS(r.amount)}</td>
+      <td>${r.biz}</td><td>${categoryIcon(r.cat)} ${r.cat}</td><td>${r.dateObj instanceof Date && !isNaN(r.dateObj) ? r.dateObj.toLocaleDateString('he-IL') : r.date}</td><td class="amt">${fmtILS(r.amount)}</td>
     </tr>`).join('') || '<tr><td colspan="4" class="msg">אין עסקאות</td></tr>';
   const [tY,tM] = STATE.month.split('-').map(Number);
   document.getElementById('tableCard').innerHTML = `<h2>תנועות (${monthLabel(tY,tM)})</h2>
@@ -408,8 +448,10 @@ function renderApp(){
   renderFilters();
   document.getElementById('app').innerHTML = `
     <div class="section">${scorecardsHtml()}</div>
-    <div class="section card" id="donutCard"></div>
-    <div class="section card" id="rankCard"></div>
+    <div class="section twocol">
+      <div class="card" id="donutCard"></div>
+      <div class="card" id="rankCard"></div>
+    </div>
     <div class="section card" id="barCard"></div>
     <div class="section card" id="tableCard"></div>
   `;
