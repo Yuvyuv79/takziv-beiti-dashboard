@@ -411,10 +411,10 @@ function renderMonthlyBars(){
   barChart = new Chart(document.getElementById('barCanvas'), {
     type:'bar',
     data:{ labels, datasets:[
-      { label:'קבוע', data:fixed, backgroundColor:palette[0], borderRadius:4 },
-      { label:'משתנה', data:variable, backgroundColor:palette[2], borderRadius:4 }
+      { label:'קבוע', data:fixed, backgroundColor:palette[0], borderRadius:4, maxBarThickness:26 },
+      { label:'משתנה', data:variable, backgroundColor:palette[2], borderRadius:4, maxBarThickness:26 }
     ]},
-    options:{ responsive:true, maintainAspectRatio:false, scales:{ x:{stacked:true, ticks:{autoSkip:false}}, y:{stacked:true, ticks:{callback:v=>fmtILS(v)}} }, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtILS(c.parsed.y)}`}} } }
+    options:{ responsive:true, maintainAspectRatio:false, scales:{ x:{ticks:{autoSkip:false}}, y:{ticks:{callback:v=>fmtILS(v)}} }, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtILS(c.parsed.y)}`}} } }
   });
 }
 
