@@ -33,7 +33,10 @@ h2{font-size:1.05rem;font-weight:500;margin:0 0 .75rem}
 .filters{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center}
 select,button.pill{font:inherit;font-size:.85rem;background:var(--surface);color:var(--fg);border:1px solid var(--border);border-radius:999px;padding:.4rem .9rem;cursor:pointer}
 button.pill.active{background:var(--accent);color:#fff;border-color:var(--accent)}
-.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem}
+.theme-toggle{font-size:1rem;line-height:1;width:2.1rem;height:2.1rem;padding:0;border-radius:999px;background:var(--surface);color:var(--fg);border:1px solid var(--border);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;margin-right:auto}
+.theme-toggle:hover{background:var(--surface-2)}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:1rem;box-shadow:0 1px 2px rgba(0,0,0,.04),0 6px 16px -8px rgba(0,0,0,.12);transition:box-shadow .15s ease}
+.card:hover{box-shadow:0 2px 4px rgba(0,0,0,.05),0 10px 24px -10px rgba(0,0,0,.18)}
 .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin-bottom:1rem}
 .score .lbl{font-size:.78rem;color:var(--fg-dim);margin-bottom:.3rem}
 .score .num{font-size:1.5rem;font-weight:700;font-variant-numeric:tabular-nums}
@@ -59,8 +62,13 @@ a{color:var(--accent)}
 <body>
 <div class="wrap">
   <div class="topbar">
-    <h1>תקציב ביתי - משפחת שחר</h1>
-    <div class="sub" id="status">טוען נתונים…</div>
+    <div style="display:flex;align-items:flex-start;gap:.5rem">
+      <div style="flex:1">
+        <h1>תקציב ביתי - משפחת שחר</h1>
+        <div class="sub" id="status">טוען נתונים…</div>
+      </div>
+      <button class="theme-toggle" id="themeToggle" type="button" aria-label="החלפת מצב כהה/בהיר" title="החלפת מצב כהה/בהיר"></button>
+    </div>
     <div class="filters" id="filters" style="margin-top:.5rem"></div>
   </div>
   <div id="app"></div>
@@ -205,7 +213,37 @@ function scorecardsHtml(){
 }
 
 let donutChart=null, barChart=null;
-const PALETTE = ['#2a78d6','#eb6834','#1baf7a','#eda100','#e87ba4','#008300','#6250d6','#e34948','#898781'];
+// Validated categorical palette (dataviz skill: 8 hues, fixed order, CVD-checked
+// for both modes against this page's actual card surfaces - #ffffff light / #262220 dark).
+const PALETTE_LIGHT = ['#257de0','#f47230','#00b894','#f2a600','#ee7fac','#008a17','#6a4ce2','#ec4647'];
+const PALETTE_DARK  = ['#338ced','#e76624','#00a888','#d28e05','#e24d8b','#0aac23','#9887ef','#eb6263'];
+
+function isDarkActive(){
+  const stamp = document.documentElement.getAttribute('data-theme');
+  if(stamp) return stamp==='dark';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches;
+}
+function currentPalette(){ return isDarkActive() ? PALETTE_DARK : PALETTE_LIGHT; }
+
+function updateToggleIcon(){
+  const btn = document.getElementById('themeToggle');
+  if(btn) btn.textContent = isDarkActive() ? '☀️' : '🌙';
+}
+function applyTheme(theme){
+  if(theme) document.documentElement.setAttribute('data-theme', theme);
+  else document.documentElement.removeAttribute('data-theme');
+  updateToggleIcon();
+}
+(function initTheme(){
+  const stored = localStorage.getItem('theme');
+  applyTheme(stored==='light'||stored==='dark' ? stored : null);
+  document.getElementById('themeToggle').addEventListener('click', ()=>{
+    const next = isDarkActive() ? 'light' : 'dark';
+    localStorage.setItem('theme', next);
+    applyTheme(next);
+    if(STATE.rows.length) renderApp();
+  });
+})();
 
 const calloutLabelsPlugin = {
   id: 'calloutLabels',
@@ -276,6 +314,7 @@ function renderDonutAndRanking(){
     filteredRows().filter(r=>r.monthKey===prevKey).forEach(r=>{ prevByCat[r.cat] = (prevByCat[r.cat]||0) + r.amount; });
   }
 
+  const palette = currentPalette();
   const rankRows = entries.slice(0,8).map(([cat,val],i)=>{
     const pct = Math.max(2, val/entries[0][1]*100);
     const prevVal = prevByCat[cat];
@@ -290,7 +329,7 @@ function renderDonutAndRanking(){
     }
     return `<div style="margin-bottom:.5rem">
       <div style="display:flex;justify-content:space-between;font-size:.8rem;margin-bottom:2px"><span>${cat}</span><span>${deltaTxt}<span style="font-variant-numeric:tabular-nums">${fmtILS(val)}</span></span></div>
-      <div style="background:var(--surface-2);border-radius:6px;height:8px"><div style="width:${pct}%;background:${PALETTE[i%PALETTE.length]};height:8px;border-radius:6px"></div></div>
+      <div style="background:var(--surface-2);border-radius:6px;height:8px"><div style="width:${pct}%;background:${palette[i%palette.length]};height:8px;border-radius:6px"></div></div>
     </div>`;
   }).join('') || '<div class="msg">אין נתונים לחודש זה</div>';
 
@@ -301,7 +340,7 @@ function renderDonutAndRanking(){
   const ctx = document.getElementById('donutCanvas');
   donutChart = new Chart(ctx, {
     type:'doughnut',
-    data:{ labels:entries.map(e=>e[0]), datasets:[{ data:entries.map(e=>e[1]), backgroundColor:entries.map((_,i)=>PALETTE[i%PALETTE.length]), borderColor:getComputedStyle(document.body).getPropertyValue('--surface'), borderWidth:2 }]},
+    data:{ labels:entries.map(e=>e[0]), datasets:[{ data:entries.map(e=>e[1]), backgroundColor:entries.map((_,i)=>palette[i%palette.length]), borderColor:getComputedStyle(document.body).getPropertyValue('--surface'), borderWidth:2 }]},
     options:{ responsive:true, maintainAspectRatio:false, layout:{padding:{top:28,bottom:28,left:60,right:60}}, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.label}: ${fmtILS(c.parsed)}`}} } }
   });
 }
@@ -312,9 +351,10 @@ function renderMonthlyBars(){
   const fixed = months.map(mk=>computeTotals(rows.filter(r=>r.monthKey===mk)).fixed);
   const variable = months.map(mk=>computeTotals(rows.filter(r=>r.monthKey===mk)).variable);
   const labels = months.map(mk=>{ const [y,m]=mk.split('-').map(Number); return monthLabel(y,m); });
+  const palette = currentPalette();
   const barLegend = `<div class="pill-row" style="margin-bottom:.5rem">
-      <span style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--fg-dim)"><span style="width:9px;height:9px;border-radius:2px;background:#4a78b5;display:inline-block"></span>קבוע</span>
-      <span style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--fg-dim)"><span style="width:9px;height:9px;border-radius:2px;background:#2f8f7a;display:inline-block"></span>משתנה</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--fg-dim)"><span style="width:9px;height:9px;border-radius:2px;background:${palette[0]};display:inline-block"></span>קבוע</span>
+      <span style="display:flex;align-items:center;gap:4px;font-size:.75rem;color:var(--fg-dim)"><span style="width:9px;height:9px;border-radius:2px;background:${palette[2]};display:inline-block"></span>משתנה</span>
     </div>`;
   const summaryRows = months.map((mk,i)=>{
     const [y,m]=mk.split('-').map(Number);
@@ -329,8 +369,8 @@ function renderMonthlyBars(){
   barChart = new Chart(document.getElementById('barCanvas'), {
     type:'bar',
     data:{ labels, datasets:[
-      { label:'קבוע', data:fixed, backgroundColor:'#4a78b5', borderRadius:4 },
-      { label:'משתנה', data:variable, backgroundColor:'#2f8f7a', borderRadius:4 }
+      { label:'קבוע', data:fixed, backgroundColor:palette[0], borderRadius:4 },
+      { label:'משתנה', data:variable, backgroundColor:palette[2], borderRadius:4 }
     ]},
     options:{ responsive:true, maintainAspectRatio:false, scales:{ x:{stacked:true, ticks:{autoSkip:false}}, y:{stacked:true, ticks:{callback:v=>fmtILS(v)}} }, plugins:{ legend:{display:false}, tooltip:{callbacks:{label:c=>` ${c.dataset.label}: ${fmtILS(c.parsed.y)}`}} } }
   });
