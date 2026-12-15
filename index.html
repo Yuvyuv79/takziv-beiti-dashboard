@@ -23,8 +23,8 @@
   --positive:#6fbf8e; --negative:#e08070; color-scheme:dark;
 }
 *{box-sizing:border-box}
-body{background:var(--bg);color:var(--fg);font-family:'Assistant',system-ui,sans-serif;direction:rtl;margin:0;padding-block:1.25rem;padding-left:16px;padding-right:16px}
-h1,h2,.num{font-family:'Frank Ruhl Libre',Georgia,serif}
+body{background:var(--bg);color:var(--fg);font-family:'Heebo',system-ui,sans-serif;direction:rtl;margin:0;padding-block:1.25rem;padding-left:16px;padding-right:16px}
+h1,h2,.num{font-family:'Heebo',system-ui,sans-serif}
 h1{font-size:1.5rem;font-weight:700;margin:0;text-wrap:balance}
 h2{font-size:1.05rem;font-weight:500;margin:0 0 .75rem}
 .sub{color:var(--fg-dim);font-size:.85rem}
@@ -65,7 +65,7 @@ tbody tr:hover{background:var(--surface-2)}
 footer{color:var(--fg-dim);font-size:.75rem;text-align:center;margin-top:1.5rem}
 a{color:var(--accent)}
 </style>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Frank+Ruhl+Libre:wght@500;700&family=Assistant:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Heebo:wght@400;500;600;700&display=swap">
 </head>
 <body>
 <div class="wrap">
@@ -278,7 +278,7 @@ const calloutLabelsPlugin = {
     const labelColor = getComputedStyle(document.body).getPropertyValue('--fg-dim').trim() || '#726b5c';
     ctx.save();
     ctx.direction = 'ltr';
-    ctx.font = '600 11px Assistant, system-ui, sans-serif';
+    ctx.font = '600 11px Heebo, system-ui, sans-serif';
     ctx.textBaseline = 'middle';
     meta.data.forEach((arc, i) => {
       const val = dataset.data[i];
@@ -325,10 +325,10 @@ const centerTextPlugin = {
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = dim;
-    ctx.font = '12px Assistant, system-ui, sans-serif';
+    ctx.font = '12px Heebo, system-ui, sans-serif';
     ctx.fillText(opt.label || '', cx, cy - 14);
     ctx.fillStyle = fg;
-    ctx.font = "700 22px 'Frank Ruhl Libre', Georgia, serif";
+    ctx.font = "700 22px Heebo, system-ui, sans-serif";
     ctx.fillText(opt.text, cx, cy + 6);
     ctx.restore();
   }
